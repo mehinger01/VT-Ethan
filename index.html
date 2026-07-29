@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Interactive Mission Control planning challenge for Ethan's tutoring session.">
+  <title>Mission Control | Ethan</title>
+  <style>
+    :root {
+      --bg: #07111f;
+      --panel: #0d1b2d;
+      --panel-2: #13243a;
+      --card: #172a42;
+      --text: #edf6ff;
+      --muted: #a8bdd2;
+      --accent: #55d6be;
+      --accent-2: #79a7ff;
+      --warning: #ffd166;
+      --danger: #ff7b7b;
+      --success: #71e29b;
+      --border: rgba(255,255,255,.13);
+      --shadow: 0 18px 50px rgba(0,0,0,.28);
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 15% 10%, rgba(85,214,190,.14), transparent 30%),
+        radial-gradient(circle at 90% 20%, rgba(121,167,255,.15), transparent 28%),
+        linear-gradient(180deg, #07111f, #091523 55%, #07111f);
+    }
+
+    button, select, textarea, input { font: inherit; }
+    button { cursor: pointer; }
+    button:disabled { opacity: .45; cursor: not-allowed; }
+    textarea { resize: vertical; }
+
+    .shell { width: min(1180px, calc(100% - 28px)); margin: 0 auto; padding: 24px 0 50px; }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      margin-bottom: 20px;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .logo {
+      width: 46px; height: 46px; border-radius: 14px;
+      display: grid; place-items: center;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #06111b; font-size: 23px; font-weight: 900;
+      box-shadow: var(--shadow);
+    }
+    h1, h2, h3, p { margin-top: 0; }
+    h1 { font-size: clamp(1.5rem, 4vw, 2.3rem); margin-bottom: 3px; }
+    h2 { font-size: clamp(1.25rem, 3vw, 1.7rem); }
+    h3 { font-size: 1rem; }
+    .subtitle, .muted { color: var(--muted); }
+
+    .stage-pill, .badge {
+      display: inline-flex; align-items: center; justify-content: center;
+      border: 1px solid var(--border); border-radius: 999px;
+      padding: 7px 11px; font-size: .82rem; font-weight: 700;
+      background: rgba(255,255,255,.06);
+    }
+    .badge { padding: 4px 8px; color: var(--accent); }
+
+    .progress-track {
+      height: 8px; background: rgba(255,255,255,.08); border-radius: 999px;
+      overflow: hidden; margin: 14px 0 20px;
+    }
+    .progress-bar {
+      height: 100%; width: 20%; border-radius: inherit;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      transition: width .35s ease;
+    }
+
+    .stats { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 12px; margin-bottom: 18px; }
+    .stat, .panel, .task, .zone, .callout {
+      border: 1px solid var(--border);
+      background: rgba(13,27,45,.88);
+      border-radius: 18px;
+      box-shadow: var(--shadow);
+    }
+    .stat { padding: 14px; }
+    .stat-label { color: var(--muted); font-size: .82rem; }
+    .stat-value { margin-top: 3px; font-size: 1.55rem; font-weight: 850; }
+    .panel { padding: clamp(16px, 3vw, 26px); }
+    .callout { padding: 18px; border-color: rgba(85,214,190,.38); background: rgba(85,214,190,.08); }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 14px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 12px; }
+    .stack { display: grid; gap: 14px; }
+
+    label { display: grid; gap: 7px; font-weight: 700; }
+    select, textarea, input[type="text"] {
+      width: 100%; color: var(--text); background: rgba(255,255,255,.06);
+      border: 1px solid var(--border); border-radius: 12px; padding: 11px 12px;
+      outline: none;
+    }
+    select:focus, textarea:focus, input[type="text"]:focus {
+      border-color: var(--accent); box-shadow: 0 0 0 3px rgba(85,214,190,.13);
+    }
+    option { color: #101820; }
+
+    .primary, .secondary, .danger {
+      border-radius: 12px; padding: 11px 16px; font-weight: 850; border: 1px solid transparent;
+    }
+    .primary { background: linear-gradient(135deg, var(--accent), #73ead3); color: #05151b; }
+    .secondary { background: rgba(255,255,255,.06); color: var(--text); border-color: var(--border); }
+    .danger { background: rgba(255,123,123,.1); color: #ffdede; border-color: rgba(255,123,123,.4); }
+    .button-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+
+    .tasks { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 13px; }
+    .task { padding: 15px; background: rgba(23,42,66,.86); }
+    .task-head { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; }
+    .task p { color: var(--muted); font-size: .9rem; margin-bottom: 7px; }
+    .task strong { color: var(--text); }
+
+    .zone { min-height: 175px; padding: 12px; background: rgba(255,255,255,.025); }
+    .zone-title { font-weight: 900; margin-bottom: 10px; }
+    .zone-list { display: grid; gap: 8px; }
+    .chip { border: 1px solid var(--border); border-radius: 10px; padding: 9px; background: var(--panel-2); font-size: .87rem; }
+
+    .checklist { display: grid; gap: 10px; }
+    .check { display: flex; gap: 10px; align-items: flex-start; font-weight: 650; }
+    .check input { margin-top: 4px; accent-color: var(--accent); }
+
+    .hidden { display: none !important; }
+    .feedback { min-height: 1.2em; color: var(--accent); font-size: .9rem; }
+    .message-box, .summary-box { border: 1px solid var(--border); border-radius: 14px; padding: 15px; background: rgba(255,255,255,.035); line-height: 1.55; }
+    .score-good { color: var(--success); }
+    .score-mid { color: var(--warning); }
+    .score-low { color: var(--danger); }
+    .small { font-size: .86rem; }
+
+    @media (max-width: 860px) {
+      .stats, .grid-4 { grid-template-columns: repeat(2,minmax(0,1fr)); }
+      .grid-3 { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 680px) {
+      .topbar { align-items: flex-start; }
+      .stats, .tasks, .grid-2, .grid-4 { grid-template-columns: 1fr; }
+      .stage-pill { white-space: nowrap; }
+      .shell { width: min(100% - 18px, 1180px); padding-top: 12px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="logo" aria-hidden="true">⌁</div>
+        <div>
+          <h1>Mission Control</h1>
+          <div class="subtitle">Plan. Adapt. Explain.</div>
+        </div>
+      </div>
+      <div class="stage-pill" id="stageBadge">Stage 1 of 5</div>
+    </header>
+
+    <div class="progress-track" aria-label="Mission progress">
+      <div class="progress-bar" id="progressBar"></div>
+    </div>
+
+    <section class="stats" aria-label="Mission status">
+      <div class="stat"><div class="stat-label">Mission Points</div><div class="stat-value" id="scoreValue">0</div></div>
+      <div class="stat"><div class="stat-label">Time Remaining</div><div class="stat-value"><span id="timeValue">40</span> min</div></div>
+      <div class="stat"><div class="stat-label">Tasks Placed</div><div class="stat-value"><span id="placedValue">0</span>/6</div></div>
+      <div class="stat"><div class="stat-label">Questions Asked</div><div class="stat-value" id="questionValue">0</div></div>
+    </section>
+
+    <section id="introPanel" class="panel stack">
+      <div class="callout">
+        <h2>Mission Briefing</h2>
+        <p>A research crew is arriving at a remote station in 40 minutes. Several problems must be handled before they land. Your job is to decide what should happen first, what can wait, and what needs more information.</p>
+      </div>
+      <div class="grid-3">
+        <label>Choose a mission setting
+          <select id="missionStyle">
+            <option value="space">Space station</option>
+            <option value="ocean">Deep-sea station</option>
+            <option value="rainforest">Rainforest research base</option>
+          </select>
+        </label>
+        <label>Best kind of challenge
+          <select id="challengeType">
+            <option>Solve a mystery</option>
+            <option>Build something</option>
+            <option>Rescue a team</option>
+          </select>
+        </label>
+        <label>Working preference
+          <select id="workStyle">
+            <option>Work alone first</option>
+            <option>Work with a partner</option>
+            <option>Switch between both</option>
+          </select>
+        </label>
+      </div>
+      <div class="button-row"><button class="primary" id="startButton" type="button">Begin Mission</button></div>
+    </section>
+
+    <section id="planningPanel" class="panel stack hidden">
+      <div>
+        <h2>Build the Plan</h2>
+        <p class="muted">Read every card, then assign each task to a category.</p>
+      </div>
+      <div id="taskCards" class="tasks"></div>
+      <div>
+        <h2>Mission Board</h2>
+        <div class="grid-4">
+          <div class="zone"><div class="zone-title">Do First</div><div id="firstZone" class="zone-list" data-zone="first"></div></div>
+          <div class="zone"><div class="zone-title">Do Next</div><div id="nextZone" class="zone-list" data-zone="next"></div></div>
+          <div class="zone"><div class="zone-title">Can Wait</div><div id="waitZone" class="zone-list" data-zone="wait"></div></div>
+          <div class="zone"><div class="zone-title">Need Information</div><div id="infoZone" class="zone-list" data-zone="info"></div></div>
+        </div>
+      </div>
+      <div class="grid-2">
+        <label>What should happen first, and why?
+          <textarea id="reasoningInput" rows="5" placeholder="I would start with..."></textarea>
+        </label>
+        <div class="callout stack">
+          <div>
+            <h3>Ask Mission Control</h3>
+            <p class="muted small">Strong planners notice when information is missing.</p>
+          </div>
+          <label>Your question
+            <input id="questionInput" type="text" placeholder="What do we need to know?">
+          </label>
+          <button class="secondary" id="askButton" type="button">Submit Question</button>
+          <div id="questionFeedback" class="feedback" aria-live="polite"></div>
+        </div>
+      </div>
+      <div class="button-row"><button class="primary" id="surpriseButton" type="button">Lock Plan and Reveal Surprise</button></div>
+    </section>
+
+    <section id="surprisePanel" class="panel stack hidden">
+      <div class="callout">
+        <h2>Surprise Event</h2>
+        <p id="surpriseText">A severe dust storm will arrive in 20 minutes. The landing area must be secured immediately.</p>
+      </div>
+      <div class="grid-2">
+        <label>What changes in your plan?
+          <textarea id="changeInput" rows="5" placeholder="I would move..."></textarea>
+        </label>
+        <label>What stays the same?
+          <textarea id="sameInput" rows="5" placeholder="I would keep..."></textarea>
+        </label>
+      </div>
+      <div class="callout">
+        <h3>Decision Check</h3>
+        <div class="checklist">
+          <label class="check"><input id="deadlineCheck" type="checkbox">I considered the new deadline.</label>
+          <label class="check"><input id="safetyCheck" type="checkbox">I considered safety and consequences.</label>
+          <label class="check"><input id="dependencyCheck" type="checkbox">I checked whether one task depends on another.</label>
+        </div>
+      </div>
+      <div class="button-row"><button class="primary" id="writingButton" type="button">Continue to Communication Challenge</button></div>
+    </section>
+
+    <section id="writingPanel" class="panel stack hidden">
+      <div>
+        <h2>Convince Mission Control</h2>
+        <p class="muted">Write a short message telling the crew what to do and why.</p>
+      </div>
+      <div class="grid-3">
+        <label>Claim: What should they do?
+          <textarea id="claimInput" rows="5"></textarea>
+        </label>
+        <label>Reason: Why does it matter?
+          <textarea id="reasonInput" rows="5"></textarea>
+        </label>
+        <label>Evidence: What supports it?
+          <textarea id="evidenceInput" rows="5"></textarea>
+        </label>
+      </div>
+      <div class="callout stack">
+        <div>
+          <h3>Crew Message</h3>
+          <p class="muted small">Combine your thinking into one clear message.</p>
+        </div>
+        <button class="secondary" id="buildMessageButton" type="button">Build Message</button>
+        <div id="finalMessage" class="message-box" aria-live="polite">Your final message will appear here.</div>
+      </div>
+      <div class="button-row"><button class="primary" id="debriefButton" type="button">Finish Mission</button></div>
+    </section>
+
+    <section id="debriefPanel" class="panel stack hidden">
+      <div class="callout">
+        <h2>Mission Complete</h2>
+        <p>There was no single perfect answer. The goal was to make a reasonable plan, adjust when circumstances changed, and explain your thinking.</p>
+      </div>
+      <div class="grid-2">
+        <label>What part was easiest?
+          <textarea id="easyInput" rows="4"></textarea>
+        </label>
+        <label>What made you stop and think?
+          <textarea id="thinkInput" rows="4"></textarea>
+        </label>
+        <label>What helped when the plan changed?
+          <textarea id="helpInput" rows="4"></textarea>
+        </label>
+        <label>Where could this help at school?
+          <textarea id="schoolInput" rows="4"></textarea>
+        </label>
+      </div>
+      <div class="callout stack">
+        <div>
+          <h3>Tutor Observation Notes</h3>
+          <p class="muted small">Private observations from the activity.</p>
+        </div>
+        <div class="grid-2 checklist">
+          <label class="check"><input type="checkbox" class="observer-check" value="Started independently">Started independently</label>
+          <label class="check"><input type="checkbox" class="observer-check" value="Read all information first">Read all information first</label>
+          <label class="check"><input type="checkbox" class="observer-check" value="Asked useful questions">Asked useful questions</label>
+          <label class="check"><input type="checkbox" class="observer-check" value="Explained reasoning clearly">Explained reasoning clearly</label>
+          <label class="check"><input type="checkbox" class="observer-check" value="Adjusted plan flexibly">Adjusted plan flexibly</label>
+          <label class="check"><input type="checkbox" class="observer-check" value="Handled uncertainty calmly">Handled uncertainty calmly</label>
+        </div>
+        <label>Additional notes
+          <textarea id="additionalNotes" rows="5"></textarea>
+        </label>
+      </div>
+      <div class="button-row">
+        <button class="primary" id="summaryButton" type="button">Generate Session Summary</button>
+        <button class="secondary" id="saveButton" type="button">Save Progress</button>
+        <button class="danger" id="resetButton" type="button">Reset Mission</button>
+      </div>
+      <div id="summaryBox" class="summary-box hidden" aria-live="polite"></div>
+    </section>
+  </main>
+
+  <script>
+    const tasksBySetting = {
+      space: [
+        { id: 1, title: 'Repair the oxygen monitor', time: 15, deadline: 'Before the crew arrives', consequence: 'The crew cannot enter safely', uncertainty: 'One manual page is missing' },
+        { id: 2, title: 'Organize incoming supplies', time: 12, deadline: 'Before unloading begins', consequence: 'Important equipment may be misplaced', uncertainty: 'Two crates are unlabeled' },
+        { id: 3, title: 'Write instructions for the crew', time: 10, deadline: 'Before landing', consequence: 'The crew may not know the correct procedure', uncertainty: 'The landing route may change' },
+        { id: 4, title: 'Identify an unknown plant sample', time: 18, deadline: 'By the end of the day', consequence: 'The research report will be delayed', uncertainty: 'It may be unsafe to touch' },
+        { id: 5, title: 'Contact Mission Control', time: 5, deadline: 'As soon as possible', consequence: 'The team may miss important information', uncertainty: 'The communication signal is weak' },
+        { id: 6, title: 'Prepare the landing area', time: 14, deadline: 'Before the crew arrives', consequence: 'The ship may not land safely', uncertainty: 'Weather conditions are changing' }
+      ],
+      ocean: [
+        { id: 1, title: 'Repair the oxygen recycler', time: 15, deadline: 'Before the divers arrive', consequence: 'The station cannot safely support the crew', uncertainty: 'One repair diagram is missing' },
+        { id: 2, title: 'Organize incoming equipment', time: 12, deadline: 'Before unloading begins', consequence: 'Critical gear may be misplaced', uncertainty: 'Two containers are unlabeled' },
+        { id: 3, title: 'Write docking instructions', time: 10, deadline: 'Before arrival', consequence: 'The submersible may approach incorrectly', uncertainty: 'The current may change' },
+        { id: 4, title: 'Identify an unknown sea organism', time: 18, deadline: 'By the end of the day', consequence: 'The research report will be delayed', uncertainty: 'It may sting when touched' },
+        { id: 5, title: 'Contact the surface team', time: 5, deadline: 'As soon as possible', consequence: 'The station may miss a weather warning', uncertainty: 'The radio signal is weak' },
+        { id: 6, title: 'Clear the docking area', time: 14, deadline: 'Before the divers arrive', consequence: 'The submersible may not dock safely', uncertainty: 'Visibility is dropping' }
+      ],
+      rainforest: [
+        { id: 1, title: 'Repair the water purifier', time: 15, deadline: 'Before the team arrives', consequence: 'The crew will not have safe drinking water', uncertainty: 'One filter part is missing' },
+        { id: 2, title: 'Organize incoming supplies', time: 12, deadline: 'Before unloading begins', consequence: 'Important equipment may be misplaced', uncertainty: 'Two crates are unlabeled' },
+        { id: 3, title: 'Write trail instructions', time: 10, deadline: 'Before arrival', consequence: 'The crew may take an unsafe route', uncertainty: 'One trail may be flooded' },
+        { id: 4, title: 'Identify an unknown plant', time: 18, deadline: 'By the end of the day', consequence: 'The research report will be delayed', uncertainty: 'It may cause a skin reaction' },
+        { id: 5, title: 'Contact the field office', time: 5, deadline: 'As soon as possible', consequence: 'The team may miss a storm warning', uncertainty: 'The satellite signal is weak' },
+        { id: 6, title: 'Prepare the helicopter clearing', time: 14, deadline: 'Before the crew arrives', consequence: 'The helicopter may not land safely', uncertainty: 'Wind conditions are changing' }
+      ]
+    };
+
+    const state = { score: 0, questions: 0, placements: {}, stage: 1, tasks: tasksBySetting.space };
+    const panelIds = ['introPanel','planningPanel','surprisePanel','writingPanel','debriefPanel'];
+    const storageKey = 'ethanMissionControlV1';
+
+    function setStage(stage) {
+      state.stage = stage;
+      document.getElementById('stageBadge').textContent = `Stage ${stage} of 5`;
+      document.getElementById('progressBar').style.width = `${stage * 20}%`;
+      panelIds.forEach((id, index) => document.getElementById(id).classList.toggle('hidden', index !== stage - 1));
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      saveState(false);
+    }
+
+    function updateStats() {
+      document.getElementById('scoreValue').textContent = state.score;
+      document.getElementById('questionValue').textContent = state.questions;
+      document.getElementById('placedValue').textContent = Object.keys(state.placements).length;
+    }
+
+    function renderTasks() {
+      const container = document.getElementById('taskCards');
+      container.innerHTML = '';
+      state.tasks.forEach(task => {
+        const article = document.createElement('article');
+        article.className = 'task';
+        article.innerHTML = `
+          <div class="task-head"><h3>${task.title}</h3><span class="badge">${task.time} min</span></div>
+          <p><strong>Deadline:</strong> ${task.deadline}</p>
+          <p><strong>If ignored:</strong> ${task.consequence}</p>
+          <p><strong>Unknown:</strong> ${task.uncertainty}</p>
+          <label>Place this task
+            <select data-task-id="${task.id}">
+              <option value="">Choose a category</option>
+              <option value="first">Do First</option>
+              <option value="next">Do Next</option>
+              <option value="wait">Can Wait</option>
+              <option value="info">Need Information</option>
+            </select>
+          </label>`;
+        container.appendChild(article);
+        const select = article.querySelector('select');
+        select.value = state.placements[task.id] || '';
+        select.addEventListener('change', () => {
+          if (select.value) state.placements[task.id] = select.value;
+          else delete state.placements[task.id];
+          renderZones(); updateStats(); saveState(false);
+        });
+      });
+    }
+
+    function renderZones() {
+      ['first','next','wait','info'].forEach(zone => {
+        const list = document.querySelector(`[data-zone="${zone}"]`);
+        list.innerHTML = '';
+        state.tasks.filter(task => state.placements[task.id] === zone).forEach(task => {
+          const chip = document.createElement('div');
+          chip.className = 'chip'; chip.textContent = task.title; list.appendChild(chip);
+        });
+      });
+    }
+
+    function getInputValues() {
+      const ids = ['missionStyle','challengeType','workStyle','reasoningInput','changeInput','sameInput','claimInput','reasonInput','evidenceInput','easyInput','thinkInput','helpInput','schoolInput','additionalNotes'];
+      return Object.fromEntries(ids.map(id => [id, document.getElementById(id)?.value || '']));
+    }
+
+    function saveState(showFeedback = true) {
+      const data = {
+        state,
+        inputs: getInputValues(),
+        checks: Array.from(document.querySelectorAll('input[type="checkbox"]')).map((el, index) => ({ index, checked: el.checked }))
+      };
+      localStorage.setItem(storageKey, JSON.stringify(data));
+      if (showFeedback) {
+        const button = document.getElementById('saveButton');
+        const original = button.textContent;
+        button.textContent = 'Saved';
+        setTimeout(() => button.textContent = original, 1100);
+      }
+    }
+
+    function loadState() {
+      const saved = localStorage.getItem(storageKey);
+      if (!saved) return false;
+      try {
+        const data = JSON.parse(saved);
+        Object.assign(state, data.state || {});
+        const setting = data.inputs?.missionStyle || 'space';
+        state.tasks = tasksBySetting[setting] || tasksBySetting.space;
+        Object.entries(data.inputs || {}).forEach(([id,value]) => { const el = document.getElementById(id); if (el) el.value = value; });
+        renderTasks(); renderZones(); updateStats();
+        (data.checks || []).forEach(item => { const el = document.querySelectorAll('input[type="checkbox"]')[item.index]; if (el) el.checked = item.checked; });
+        document.getElementById('timeValue').textContent = state.stage >= 3 ? '20' : '40';
+        setStage(state.stage || 1);
+        return true;
+      } catch { return false; }
+    }
+
+    document.getElementById('startButton').addEventListener('click', () => {
+      const setting = document.getElementById('missionStyle').value;
+      state.tasks = tasksBySetting[setting]; state.placements = {}; renderTasks(); renderZones(); updateStats(); setStage(2);
+    });
+
+    document.getElementById('askButton').addEventListener('click', () => {
+      const input = document.getElementById('questionInput');
+      const feedback = document.getElementById('questionFeedback');
+      if (!input.value.trim()) { feedback.textContent = 'Enter a question first.'; return; }
+      state.questions += 1; state.score += 2; feedback.textContent = 'Good question. You earned 2 points for noticing missing information.'; input.value = ''; updateStats(); saveState(false);
+    });
+
+    document.getElementById('surpriseButton').addEventListener('click', () => {
+      state.score += Object.keys(state.placements).length;
+      if (document.getElementById('reasoningInput').value.trim().length > 20) state.score += 3;
+      document.getElementById('timeValue').textContent = '20';
+      const setting = document.getElementById('missionStyle').value;
+      const surprise = {
+        space: 'A severe dust storm will arrive in 20 minutes. The landing area must be secured immediately.',
+        ocean: 'A strong underwater current will arrive in 20 minutes. The docking area must be secured immediately.',
+        rainforest: 'A severe thunderstorm will arrive in 20 minutes. The helicopter clearing must be secured immediately.'
+      };
+      document.getElementById('surpriseText').textContent = surprise[setting];
+      updateStats(); setStage(3);
+    });
+
+    document.getElementById('writingButton').addEventListener('click', () => {
+      ['deadlineCheck','safetyCheck','dependencyCheck'].forEach(id => { if (document.getElementById(id).checked) state.score += 1; });
+      if (document.getElementById('changeInput').value.trim()) state.score += 2;
+      if (document.getElementById('sameInput').value.trim()) state.score += 2;
+      updateStats(); setStage(4);
+    });
+
+    document.getElementById('buildMessageButton').addEventListener('click', () => {
+      const claim = document.getElementById('claimInput').value.trim();
+      const reason = document.getElementById('reasonInput').value.trim();
+      const evidence = document.getElementById('evidenceInput').value.trim();
+      const box = document.getElementById('finalMessage');
+      if (!claim || !reason || !evidence) { box.textContent = 'Complete all three parts before building the message.'; return; }
+      box.textContent = `${claim} This matters because ${reason} The mission information shows that ${evidence}`;
+      if (!box.dataset.scored) { state.score += 6; box.dataset.scored = 'true'; updateStats(); }
+      saveState(false);
+    });
+
+    document.getElementById('debriefButton').addEventListener('click', () => setStage(5));
+
+    document.getElementById('summaryButton').addEventListener('click', () => {
+      const box = document.getElementById('summaryBox');
+      const firstTasks = state.tasks.filter(t => state.placements[t.id] === 'first').map(t => t.title).join(', ') || 'No tasks selected';
+      const observations = Array.from(document.querySelectorAll('.observer-check:checked')).map(el => el.value).join(', ') || 'No observation boxes selected';
+      const school = document.getElementById('schoolInput').value.trim() || 'No school connection recorded';
+      const notes = document.getElementById('additionalNotes').value.trim() || 'No additional notes recorded';
+      const scoreClass = state.score >= 18 ? 'score-good' : state.score >= 10 ? 'score-mid' : 'score-low';
+      box.classList.remove('hidden');
+      box.innerHTML = `
+        <h3>Session Summary</h3>
+        <p>Ethan completed a planning and decision-making challenge involving deadlines, incomplete information, and an unexpected change. He placed <strong>${Object.keys(state.placements).length}</strong> tasks and asked <strong>${state.questions}</strong> clarifying question(s).</p>
+        <p><strong>Initial priorities:</strong> ${firstTasks}</p>
+        <p><strong>Observed strengths/behaviors:</strong> ${observations}</p>
+        <p><strong>School connection:</strong> ${school}</p>
+        <p><strong>Additional notes:</strong> ${notes}</p>
+        <p><strong>Mission score:</strong> <span class="${scoreClass}">${state.score} points</span></p>`;
+      saveState(false);
+    });
+
+    document.getElementById('saveButton').addEventListener('click', () => saveState(true));
+    document.getElementById('resetButton').addEventListener('click', () => {
+      if (!confirm('Reset the entire mission and erase saved progress?')) return;
+      localStorage.removeItem(storageKey); location.reload();
+    });
+
+    document.addEventListener('input', () => saveState(false));
+    if (!loadState()) { renderTasks(); updateStats(); }
+  </script>
+</body>
+</html>
